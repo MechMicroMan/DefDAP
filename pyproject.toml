@@ -42,6 +42,7 @@ dependencies = [
     "networkx",
     "numba",
     "shapely",
+    "simplification",
 ]
 
 [project.urls]
