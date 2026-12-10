@@ -42,7 +42,7 @@ def good_grain_boundaries(good_map):
     expected = np.load(
         f'{EXPECTED_RESULTS_DIR}/ebsd_grain_boundaries_5deg.npz'
     )
-    return ebsd.BoundarySet(
+    return ebsd.EbsdBoundaries(
         good_map,
         [tuple(row) for row in expected['points_x']],
         [tuple(row) for row in expected['points_y']]
@@ -113,7 +113,7 @@ class TestMapFindBoundaries:
         assert isinstance(result, tuple)
         assert len(result) == 2
         for boundaries in result:
-            assert isinstance(boundaries, ebsd.BoundarySet)
+            assert isinstance(boundaries, ebsd.EbsdBoundaries)
 
     @staticmethod
     @pytest.mark.parametrize('bound_def', [5, 10])
@@ -234,7 +234,7 @@ class TestMapCalcProxigram:
         mock_datastore._generators = {}
         mock_datastore.grain_boundaries = good_grain_boundaries
         mock_map.data = mock_datastore
-        mock_map.shape = good_grain_boundaries.ebsd_map.shape
+        mock_map.shape = good_grain_boundaries.owner_map.shape
 
         return mock_map
 

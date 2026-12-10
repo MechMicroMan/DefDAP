@@ -5,6 +5,7 @@ import numpy as np
 
 import defdap.ebsd as ebsd
 import defdap.hrdic as hrdic
+from defdap.boundaries import DerivedBoundaries
 from defdap.utils import Datastore
 
 
@@ -20,10 +21,10 @@ def good_grain_boundaries():
     )
     mock_map = Mock(spec=hrdic.Map)
     mock_map.shape = (200, 300)
-    return hrdic.BoundarySet(
+    return DerivedBoundaries(
         mock_map,
-        [tuple(row) for row in expected['points']],
-        None
+        points=[tuple(row) for row in expected['points']],
+        lines=None
     )
 
 
@@ -74,10 +75,13 @@ class TestMapFindGrains:
         mock_map.data.grain_boundaries = good_grain_boundaries
 
         mock_map.experiment = Mock()
-        mock_map.experiment.warp_image = Mock(
+        mock_map.map_name = 'HRDIC'
+        mock_map.frame = Mock()
+        mock_map.frame.warp_image = Mock(
             return_value=good_warped_dic_grains
         )
-        mock_map.frame = Mock()
+        # Only this map is in the frame, so floodfill is always calculated
+        mock_map.frame.maps.maps = {mock_map.map_name: [mock_map]}
         mock_map.ebsd_map.frame = Mock()
         mock_map.ebsd_map.shape = good_warped_dic_grains.shape
         mock_map.ebsd_map.data.grains = good_ebsd_grains
@@ -183,20 +187,19 @@ class TestMapFindGrains:
         )
 
     @staticmethod
-    def test_call_experiment_warp_image(mock_map, good_ebsd_grains):
+    def test_call_frame_warp_image(mock_map, good_ebsd_grains):
         hrdic.Map.find_grains(mock_map, algorithm='floodfill', min_grain_size=10)
 
         good_grains = np.load(
             f'{EXPECTED_RESULTS_DIR}/hrdic_grains_floodfill_10.npz'
         )['grains']
 
-        mock_map.experiment.warp_image.assert_called_once()
-        call_args = mock_map.experiment.warp_image.call_args
+        mock_map.frame.warp_image.assert_called_once()
+        call_args = mock_map.frame.warp_image.call_args
+        assert call_args[0][0] == mock_map.ebsd_map.frame
         np.testing.assert_array_equal(
-            good_grains.astype(float), call_args[0][0]
+            good_grains.astype(float), call_args[0][1]
         )
-        assert call_args[0][1] == mock_map.frame
-        assert call_args[0][2] == mock_map.ebsd_map.frame
         assert call_args[1]['output_shape'] == mock_map.ebsd_map.shape
         assert call_args[1]['order'] == 0
 
