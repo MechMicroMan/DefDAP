@@ -434,10 +434,6 @@ class MapPlot(Plot):
             segment. If not provided the boundaries are loaded from the 
             calling map.
 
-        boundaries : various, defdap.ebsd.BoundarySet
-            Boundaries to plot. If not provided the boundaries are loaded from
-            the calling map.
-
         colour : various
             One of:
               - Colour of all boundaries as a string (only option pixel kind)

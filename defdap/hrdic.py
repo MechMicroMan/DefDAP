@@ -930,33 +930,3 @@ class Grain(base.Grain):
         slip_band_angles = peaks
         slip_band_angles = slip_band_angles * np.pi / 180
         return slip_band_angles
-
-
-class BoundarySet(object):
-    def __init__(self, dic_map, points, lines):
-        self.dic_map = dic_map
-        self.points = set(points)
-        self.lines = lines
-
-    @classmethod
-    def from_ebsd_boundaries(cls, dic_map, ebsd_boundaries):
-        if len(ebsd_boundaries.points) == 0:
-            return cls(dic_map, [], [])
-
-        points = dic_map.ebsd_map.frame.warp_points_img(
-            dic_map.frame, ebsd_boundaries.image.astype(float),
-            output_shape=dic_map.shape
-        )
-        lines = dic_map.ebsd_map.frame.warp_lines(
-             dic_map.frame, ebsd_boundaries.lines
-        )
-        return cls(dic_map, points, lines)
-
-    def _image(self, points):
-        image = np.zeros(self.dic_map.shape, dtype=bool)
-        image[tuple(zip(*points))[::-1]] = True
-        return image
-
-    @property
-    def image(self):
-        return self._image(self.points)
