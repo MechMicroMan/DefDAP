@@ -29,7 +29,7 @@ from defdap._accelerated import flood_fill
 
 from defdap import defaults
 from defdap.plotting import MapPlot
-from defdap.utils import report_progress
+from defdap.utils import report_progress, store_in_datastore
 
 
 class Map(base.Map):
@@ -399,6 +399,7 @@ class Map(base.Map):
 
         return plot
 
+    @store_in_datastore
     @report_progress("calculating KAM")
     def calc_kam(self):
         """
@@ -448,6 +449,7 @@ class Map(base.Map):
         yield 1.
         return 2 * np.arccos(kam)
 
+    @store_in_datastore
     @report_progress("calculating Nye tensor")
     def calc_nye(self):
         """
@@ -568,6 +570,7 @@ class Map(base.Map):
         yield 1.
         return alpha_total9, alpha
 
+    @store_in_datastore
     @report_progress("building quaternion array")
     def calc_quat_array(self):
         """Build quaternion array
@@ -661,6 +664,7 @@ class Map(base.Map):
 
         return quats
 
+    @store_in_datastore
     @report_progress("finding grain boundaries")
     def find_boundaries(self, misori_tol=10):
         """Find grain and phase boundaries
@@ -850,6 +854,7 @@ class Map(base.Map):
 
         return plot
 
+    @store_in_datastore
     @report_progress("finding grains")
     def find_grains(self, min_grain_size=10):
         """Find grains and assign IDs.
@@ -1284,6 +1289,7 @@ class Grain(base.Grain):
             for row in mis_ori_axis.transpose():
                 self.mis_ori_axis_list.append(row)
 
+    @store_in_datastore
     def calc_grod(self):
         quat_comps = Quat.calc_sym_eqvs(self.data.orientation, self.crystal_sym)
 

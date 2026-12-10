@@ -35,7 +35,7 @@ from defdap import base
 from defdap import defaults
 from defdap.plotting import MapPlot, GrainPlot
 from defdap.inspector import GrainInspector
-from defdap.utils import report_progress
+from defdap.utils import report_progress, store_in_datastore
 
 
 class Map(base.Map):
@@ -526,6 +526,7 @@ class Map(base.Map):
         self.data['pattern', 'path'] = path
         self.data['pattern', 'binning'] = window_size
 
+    @store_in_datastore
     def load_pattern(self):
         print('Loading img')
         path = self.data.get_metadata('pattern', 'path')
@@ -565,6 +566,7 @@ class Map(base.Map):
 
         return plot
 
+    @store_in_datastore
     @report_progress("finding grains")
     def find_grains(self, algorithm=None, min_grain_size=10):
         """Finds grains in the DIC map.
