@@ -29,12 +29,11 @@ import shapely
 import peakutils
 
 from defdap._accelerated import flood_fill_dic
-from defdap.utils import Datastore
+from defdap.utils import Datastore, report_progress, store_in_datastore
 from defdap.io.file_readers import DICDataLoader, DavisLoader
 from defdap import base
 from defdap import defaults, MapType
 from defdap.inspector import GrainInspector
-from defdap.utils import report_progress
 from defdap.ebsd import Map as ebsd_Map
 from defdap.boundaries import DerivedBoundaries, clip_boundary_lines
 
@@ -525,6 +524,7 @@ class Map(base.Map):
         self.data['pattern', 'path'] = path
         self.data['pattern', 'binning'] = window_size
 
+    @store_in_datastore
     def load_pattern(self):
         print('Loading img')
         path = self.data.get_metadata('pattern', 'path')
@@ -533,12 +533,27 @@ class Map(base.Map):
             raise FileNotFoundError("First set path to pattern image.")
 
         img = imread(path)
-        exp_shape = tuple(v * binning for v in self.original_shape)
-        if img.shape != exp_shape:
+
+        bounds = {
+            'DaVis': (-1, 0),    # Davis rounds up to nearest subwindow
+            'PyVale': (0, 1),    # PyVale rounds down to nearest subwindow
+            'OpenPIV': (0, 1)    # OpenPIV rounds down to nearest subwindow
+        }
+        lower, upper = bounds[self.format]
+
+        img_shape = np.array(img.shape)
+        dic_shape = np.array(self.original_shape)
+
+        min_shape = np.array((dic_shape + lower) * binning, dtype=int)
+        max_shape = np.array((dic_shape + upper) * binning, dtype=int)
+
+        if not np.all((min_shape <= img_shape) & (img_shape <= max_shape)):
             raise ValueError(
                 f'Incorrect size of pattern image. For binning of {binning} '
-                f'expected size {exp_shape[::-1]} but got {img.shape[::-1]}'
+                f'expected size {min_shape[::-1]} to {max_shape[::-1]} '
+                f'but got {img_shape[::-1]}'
             )
+
         return img
 
     def plot_grain_av_max_shear(self, **kwargs):
@@ -564,6 +579,7 @@ class Map(base.Map):
 
         return plot
 
+    @store_in_datastore
     @report_progress("finding grains")
     def find_grains(self, algorithm=None, min_grain_size=10, force=False):
         """Finds grains in the DIC map.

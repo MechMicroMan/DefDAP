@@ -69,7 +69,38 @@ def report_progress(message: str = ""):
     return decorator
 
 
-class Datastore(object):
+def store_in_datastore(func):
+    """Store the return value(s) of a data generator method in the owning
+    object's datastore when the method is called directly.
+
+    The datastore keys are looked up from the owner's generator registry,
+    so the decorator does not need any arguments.
+
+    """
+    @functools.wraps(func)
+    def wrapper(self, *args, **kwargs):
+        datas = func(self, *args, **kwargs)
+
+        datastore = getattr(self, "data", None)
+        if datastore is None:
+            return datas
+
+        for keys, generator in datastore._generators.items():
+            gen_func = getattr(generator, "__func__", generator)
+            if gen_func is not wrapper: # matches the registered bound method
+                continue
+            datastore.save_and_select(keys, datas)
+            break
+
+        return datas
+
+    # Mark the wrapper so `Datastore.generate` knows the data has already
+    # been stored and does not store it a second time.
+    wrapper._saves_data = True
+    return wrapper
+
+
+class Datastore:
     """Storage of data and metadata, with methods to allow derived data
     to be calculated only when accessed.
 
@@ -409,27 +440,51 @@ class Datastore(object):
         for (keys, generator) in self._generators.items():
             if key not in keys:
                 continue
-
             datas = generator(**kwargs)
-            if len(keys) == 1:
-                if self.get_metadata(key, 'save', True):
-                    self[key] = datas
-                return datas if return_val else None
+            # Generators decorated with `store_in_datastore` have already
+            # stored their results, so only extract the requested value.
+            already_saved = getattr(generator, '_saves_data', False)
+            rtn_data = self.save_and_select(
+                keys, datas, key, save=not already_saved
+            )
+            return rtn_data if return_val else None
+        raise DataGenerationError(f'Generator not found for data `{key}`')
 
-            if len(keys) != len(datas):
-                raise ValueError(
-                    'Data generator method did not return the expected '
-                    'number of values.'
-                )
-            for key_i, data in zip(keys, datas):
-                if self.get_metadata(key_i, 'save', True):
-                    self[key_i] = data
-                if key_i == key:
-                    rtn_val = data
-            return rtn_val if return_val else None
+    def save_and_select(self, keys, datas, rtn_key=None, save=True):
+        """Store the generated data and return the value for `rtn_key`.
 
-        else:
-            raise DataGenerationError(f'Generator not found for data `{key}`')
+        Parameters
+        ----------
+        keys : tuple of str
+            Names of the data items produced by the generator.
+        datas : any or tuple
+            Generated value(s), in the same order as `keys`.
+        rtn_key : str, optional
+            Name of the data item to return. If None, nothing is returned.
+        save : bool
+            Set to False to skip storing the data (for example when the
+            generator has already stored it).
+
+        Returns
+        -------
+        The data item matching `rtn_key`, or None.
+
+        """
+        if len(keys) == 1:
+            datas = (datas, )
+        if len(keys) != len(datas):
+            raise ValueError(
+                'Data generator method did not return the expected '
+                'number of values.'
+            )
+        rtn_data = None
+        for key, data in zip(keys, datas):
+            if save and self.get_metadata(key, 'save', True):
+                print(f"saving {keys}")
+                self[key] = data
+            if key == rtn_key:
+                rtn_data = data
+        return rtn_data
 
     def update(self, other, priority=None):
         """Update with data items stored in `other`.

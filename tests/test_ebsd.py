@@ -91,6 +91,7 @@ class TestMapFindBoundaries:
         # create stub object
         mock_map = Mock(spec=ebsd.Map)
         mock_datastore = Mock(spec=Datastore)
+        mock_datastore._generators = {}
         mock_datastore.orientation = good_quat_array
         mock_datastore.phase = good_phase_array
         mock_map.data = mock_datastore
@@ -144,6 +145,7 @@ class TestMapFindGrains:
         # create stub object
         mock_map = Mock(spec=ebsd.Map)
         mock_datastore = MagicMock(spec=Datastore)
+        mock_datastore._generators = {}
         mock_datastore.phase = good_phase_array
         mock_datastore.grain_boundaries = good_grain_boundaries
         mock_datastore.generate_id = Mock(return_value=1)
@@ -229,6 +231,7 @@ class TestMapCalcProxigram:
         # create stub object
         mock_map = Mock(spec=ebsd.Map)
         mock_datastore = MagicMock(spec=Datastore)
+        mock_datastore._generators = {}
         mock_datastore.grain_boundaries = good_grain_boundaries
         mock_map.data = mock_datastore
         mock_map.shape = good_grain_boundaries.ebsd_map.shape

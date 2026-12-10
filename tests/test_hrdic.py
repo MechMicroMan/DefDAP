@@ -65,6 +65,7 @@ class TestMapFindGrains:
         mock_map.warp_to_dic_frame = Mock(return_value=good_warped_ebsd_grains)
         mock_map.shape = good_warped_ebsd_grains.shape
         mock_map.data = MagicMock(spec=Datastore)
+        mock_map.data._generators = {}
         mock_map.data.generate_id = Mock(return_value=1)
         mock_map.ebsd_map = MagicMock(spec=ebsd.Map)
         mock_map.ebsd_map.__getitem__ = lambda self, k: k

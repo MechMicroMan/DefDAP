@@ -1,5 +1,40 @@
 # Change Log
 
+## v1.3.1 (2026-11-06)
+
+### Fix
+
+- Minor bug fixes (#158)
+- Revert change to file_reader
+- Relax pattern image size check in HRDIC Map
+- cost column in csv has different name
+- Handle non-integer x, y in pyvale
+
+## v1.3.0 (2026-08-24)
+
+### Feat
+
+- Add Oxford h5oina support (#156)
+- Support for processed dataset in h5oina
+- Add Oxford h5oina support
+
+### Fix
+
+- code typo
+
+### Refactor
+
+- tidy h5 file reader
+
+## v1.2.2 (2026-08-18)
+
+## v1.2.1 (2026-06-04)
+
+### Fix
+
+- experiment notebook (#155)
+- experiment notebook
+
 ## v1.2.0 (2026-06-04)
 
 ### Feat
