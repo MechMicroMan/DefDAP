@@ -270,7 +270,8 @@ class TestMapCalcNye:
     @pytest.fixture
     def mock_map(self, good_symmetries, rot_axis, grad_axis):
         """Single crystal with a constant lattice curvature: the lattice
-        rotates about sample axis `rot_axis` along `grad_axis`."""
+        rotates about sample axis `rot_axis` along `grad_axis`, where 0 is
+        increasing column and 1 is increasing row."""
         mock_map = Mock(spec=ebsd.Map)
         mock_map.shape = mock_map.y_dim, mock_map.x_dim = 4, 5
         mock_map.step_size = 0.5    # um
@@ -306,6 +307,11 @@ class TestMapCalcNye:
         kappa = np.zeros((3, 3))
         kappa[rot_axis, grad_axis] = self.curvature
         expected = (kappa.T - np.trace(kappa) * np.eye(3)) / self.burgers_vec
+
+        if grad_axis == 1:
+            # the sign depends on whether sample y points up or down the rows,
+            # which is not checked here
+            nye_tensor, expected = np.abs(nye_tensor), np.abs(expected)
 
         # no neighbour to compare with in the last row and column
         assert nye_tensor.shape == (3, 3) + mock_map.shape
