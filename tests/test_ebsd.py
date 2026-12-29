@@ -260,6 +260,65 @@ class TestMapCalcProxigram:
         np.testing.assert_array_equal(result, expected)
 
 
+class TestMapCalcNye:
+    # Depends on self.data.orientation, self.primary_phase, self.shape,
+    # self.x_dim, self.y_dim, self.step_size
+
+    curvature = 200.        # lattice rotation per distance, rad / m
+    burgers_vec = 1.4e-10   # value used in calc_nye, m
+
+    @pytest.fixture
+    def mock_map(self, good_symmetries, rot_axis, grad_axis):
+        """Single crystal with a constant lattice curvature: the lattice
+        rotates about sample axis `rot_axis` along `grad_axis`."""
+        mock_map = Mock(spec=ebsd.Map)
+        mock_map.shape = mock_map.y_dim, mock_map.x_dim = 4, 5
+        mock_map.step_size = 0.5    # um
+
+        ref_ori = Quat.from_euler_angles(1.0, 0.4, 0.7)
+        orientation = np.empty(mock_map.shape, dtype=object)
+        for y, x in np.ndindex(mock_map.shape):
+            distance = (x, y)[grad_axis] * mock_map.step_size * 1e-6
+            orientation[y, x] = ref_ori * Quat.from_axis_angle(
+                np.eye(3)[rot_axis], self.curvature * distance
+            )
+        mock_datastore = Mock(spec=Datastore)
+        mock_datastore._generators = {}
+        mock_datastore.orientation = orientation
+        mock_map.data = mock_datastore
+
+        mock_crystal_structure = Mock(spec=crystal.CrystalStructure)
+        mock_crystal_structure.symmetries = good_symmetries
+        mock_phase = Mock(spec=crystal.Phase)
+        mock_phase.crystal_structure = mock_crystal_structure
+        mock_map.primary_phase = mock_phase
+
+        return mock_map
+
+    @pytest.mark.parametrize('rot_axis', [0, 1, 2])
+    @pytest.mark.parametrize('grad_axis', [0, 1])
+    def test_calc(self, mock_map, rot_axis, grad_axis):
+        # run test and collect result
+        gnd, nye_tensor = ebsd.Map.calc_nye(mock_map)
+
+        # Nye (1953): alpha_ij = kappa_ji - delta_ij kappa_kk, with kappa_ij
+        # the lattice rotation about i per distance along j
+        kappa = np.zeros((3, 3))
+        kappa[rot_axis, grad_axis] = self.curvature
+        expected = (kappa.T - np.trace(kappa) * np.eye(3)) / self.burgers_vec
+
+        # no neighbour to compare with in the last row and column
+        assert nye_tensor.shape == (3, 3) + mock_map.shape
+        for y, x in np.ndindex(mock_map.y_dim - 1, mock_map.x_dim - 1):
+            np.testing.assert_allclose(
+                nye_tensor[:, :, y, x], expected,
+                atol=1e-3 * self.curvature / self.burgers_vec
+            )
+        np.testing.assert_allclose(
+            gnd[:-1, :-1], 30 / 20 * np.abs(expected).sum(), rtol=1e-3
+        )
+
+
 ''' Functions left to test
 Map:
 __init__
@@ -273,7 +332,6 @@ plot_ipf_map
 plot_phase_map
 calcKam
 plotKamMap
-calcNye
 plotGNDMap
 checkDataLoaded
 buildQuatArray
